@@ -7,21 +7,45 @@
   "private": true,
   "sideEffects": false,
   "exports": {
+    "./node": "./node.mjs",
+    "./react": "./src/react/index.ts",
+    "./react/Canvas": "./src/react/Canvas.tsx",
+    "./react/ChartView": "./src/react/ChartView.tsx",
+    "./react/DataGrid": "./src/react/DataGrid.tsx",
+    "./react/Tile": "./src/react/Tile.tsx",
+    "./react/context": "./src/react/context.tsx",
     "./*.json": "./src/*.json",
     "./*": "./src/*.ts"
   },
   "files": [
-    "src"
+    "src",
+    "node.mjs"
   ],
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "check-imports": "node scripts/check-imports.mjs"
+    "check-imports": "node scripts/check-imports.mjs",
+    "geo": "node scripts/gen-geo.ts"
   },
   "devDependencies": {
     "@duckdb/node-api": "^2.0.0-r.1",
     "@types/node": "^26.6.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "echarts": "^6.1.0",
+    "fflate": "^0.8.4",
+    "lucide-react": "^1.61.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^7.0.2",
-    "vitest": "^5.0.5"
+    "vitest": "^5.0.5",
+    "zustand": "^5.0.16"
+  },
+  "peerDependencies": {
+    "echarts": "^6.1.0",
+    "lucide-react": "^1.61.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.0.16"
   }
 }

@@ -10,7 +10,10 @@ share, so a dashboard looks and computes the same in both:
 - `sql/`: the SQL gate (one SELECT reading only allowed tables) for any DuckDB.
 - `dashboard.ts`: filters, highlighting and actions between dashboard tiles.
 - `package/`: the `.simpleviz` dashboard package ([docs/DASHBOARD_PACKAGE.md](docs/DASHBOARD_PACKAGE.md)).
-- `react/`: the dashboard runtime both apps render with (React, ECharts).
+- `react/`: the dashboard runtime both apps render with (React, ECharts). An app wraps it in `RuntimeProvider` with
+  its workbook, a `Connector` that runs SQL and a `Host` for what only the app can do (`react/context.tsx`).
+- `node.mjs`: for code Node runs itself (tests, scripts): `node --import simple-viz-to-budget-core/node` loads
+  the TypeScript source.
 
 TypeScript source, compiled by each app's bundler: there is no build step. `src/` imports nothing outside itself
 except, in `react/`, the peer dependencies both apps already have (React, ECharts, zustand, lucide-react).

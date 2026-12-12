@@ -47,7 +47,7 @@ export function rowTooltip(d: ChartData, t: Theme) {
   }
 }
 
-export const axisTooltip = (d: ChartData, t: Theme, valueField?: (seriesIndex: number) => ChartData['fields'][number] | undefined) => ({
+export const axisTooltip = (_d: ChartData, t: Theme, valueField?: (seriesIndex: number) => ChartData['fields'][number] | undefined) => ({
   trigger: 'axis',
   confine: true,
   axisPointer: { type: 'shadow' },
