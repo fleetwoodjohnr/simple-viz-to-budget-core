@@ -1,7 +1,7 @@
 // The .simpleviz package: what a good one keeps, and a corpus of hostile ones, each refused or defused.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { DuckDBInstance, type DuckDBConnection } from '@duckdb/node-api'
-import { applyMapping, checkPackageSql, compat, ENGINE_VERSION, mapFields, packageSqlRules, parsePackage, PackageError, type DashboardPackage } from '../src/package'
+import { applyMapping, checkPackageSql, comparePackages, compat, ENGINE_VERSION, mapFields, packageSqlRules, parsePackage, PackageError, type DashboardPackage } from '../src/package'
 import { sqlProblems } from '../src/sql/gate'
 
 const good = (): DashboardPackage => ({
@@ -117,6 +117,27 @@ describe('a hostile package', () => {
     expect(pkg.charts[1]).not.toHaveProperty('publish')
     expect(pkg.requires.tables.map((t) => t.name)).toEqual(['transactions'])
     expect(problems.join(' ')).toMatch(/secrets/)
+  })
+
+  it('says what changed between two revisions', () => {
+    const a = good()
+    const b = good()
+    b.name = 'Spending 2'
+    b.charts = [{ ...b.charts[0], name: 'By store' }, { ...b.charts[0], id: 'c9', name: 'New one' }]
+    b.datasets = []
+    b.dashboards[0].updatedAt = 99
+    expect(comparePackages(a, b)).toEqual(['Renamed “Spending” to “Spending 2”', 'Changed chart “By merchant” (now “By store”)', 'Added chart “New one”', 'Removed dataset “by_month”'])
+    expect(comparePackages(a, good())).toEqual([])
+  })
+
+  it('refuses an id that could pass for a command-line option', () => {
+    expect(() => parse({ ...good(), id: '--inspect-brk' })).toThrow(PackageError)
+  })
+
+  it('drops a dataset named like a table or another dataset (one name, one relation)', () => {
+    const { pkg, problems } = parse({ ...good(), datasets: [...good().datasets, { name: 'Transactions', sql: 'SELECT 1' }, { name: 'BY_MONTH', sql: 'SELECT 2' }] })
+    expect(pkg.datasets.map((d) => d.name)).toEqual(['by_month'])
+    expect(problems).toHaveLength(2)
   })
 })
 

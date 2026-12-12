@@ -125,7 +125,7 @@ export function parsePackage(text: string): { pkg: DashboardPackage; problems: s
 function normalize(p: Record<string, unknown>): { pkg: DashboardPackage; problems: string[] } {
   const problems: string[] = []
   const id = str(p.id, 64)
-  if (!/^[A-Za-z0-9-]{8,64}$/.test(id)) throw new PackageError('This dashboard package is damaged (no id).')
+  if (!/^[A-Za-z0-9][A-Za-z0-9-]{7,63}$/.test(id)) throw new PackageError('This dashboard package is damaged (no id).')
   const engine = isObj(p.engine) ? p.engine : {}
   const requiresVersion = str(engine.requires, 20, ENGINE_VERSION)
   if (!SEMVER.test(requiresVersion)) throw new PackageError('This dashboard package is damaged (engine version).')
@@ -137,11 +137,18 @@ function normalize(p: Record<string, unknown>): { pkg: DashboardPackage; problem
     .map((t) => ({ name: t.name as string, columns: arr<Record<string, unknown>>(t.columns).filter((c) => isObj(c) && NAME.test(str(c.name, 64))).slice(0, 500).map((c) => ({ name: c.name as string, type: str(c.type, 40) })) }))
 
   const datasets: PackageDataset[] = []
+  const taken = new Set(tables.map((t) => t.name.toLowerCase()))
   for (const d of arr<Record<string, unknown>>(p.datasets).slice(0, 500)) {
     if (!isObj(d) || !NAME.test(str(d.name, 64)) || typeof d.sql !== 'string' || d.sql.length > 1_000_000) {
       problems.push('A dataset without a valid name or SQL was left out.')
       continue
     }
+    // One name, one relation: a dataset can't share its name with a table or another dataset.
+    if (taken.has((d.name as string).toLowerCase())) {
+      problems.push(`The dataset “${d.name as string}” has the same name as a table or another dataset; it was left out.`)
+      continue
+    }
+    taken.add((d.name as string).toLowerCase())
     datasets.push({ name: d.name as string, sql: d.sql, ...(typeof d.description === 'string' ? { description: d.description.slice(0, 2000) } : {}) })
   }
   const relations = new Set([...tables.map((t) => t.name), ...datasets.map((d) => d.name)].map((n) => n.toLowerCase()))
@@ -310,4 +317,31 @@ export function applyMapping(pkg: DashboardPackage, table: string, renames: Reco
     datasets: pkg.datasets.map((d) => (reIdent(table).test(d.sql) ? { ...d, sql: sql(d.sql) } : d)),
     requires: { ...pkg.requires, tables: pkg.requires.tables.map((x) => (x.name.toLowerCase() === t ? { ...x, columns: x.columns.map((c) => ({ ...c, name: field(c.name) as string })) } : x)) }
   }
+}
+
+/**
+ * What changed from one revision of a package to another, part by part, in sentences: dashboards, charts, calculated
+ * fields, parameters and datasets added, removed or changed (matched by id, or by name where parts have none).
+ */
+export function comparePackages(from: DashboardPackage, to: DashboardPackage): string[] {
+  const out: string[] = []
+  const parts: [string, (p: DashboardPackage) => { key: string; name: string; v: unknown }[]][] = [
+    ['dashboard', (p) => p.dashboards.map((d) => ({ key: d.id, name: d.name, v: { ...d, updatedAt: 0 } }))],
+    ['chart', (p) => p.charts.map((c) => ({ key: c.id, name: c.name, v: { ...c, updatedAt: 0 } }))],
+    ['calculated field', (p) => p.calcs.map((c) => ({ key: c.id ?? c.name, name: c.name, v: c }))],
+    ['parameter', (p) => p.params.map((x) => ({ key: x.id ?? x.name, name: x.name, v: x }))],
+    ['dataset', (p) => p.datasets.map((d) => ({ key: d.name.toLowerCase(), name: d.name, v: d }))]
+  ]
+  for (const [what, list] of parts) {
+    const a = new Map(list(from).map((x) => [x.key, x]))
+    const b = new Map(list(to).map((x) => [x.key, x]))
+    for (const [k, x] of b) {
+      const old = a.get(k)
+      if (!old) out.push(`Added ${what} “${x.name}”`)
+      else if (JSON.stringify(old.v) !== JSON.stringify(x.v)) out.push(old.name === x.name ? `Changed ${what} “${x.name}”` : `Changed ${what} “${old.name}” (now “${x.name}”)`)
+    }
+    for (const [k, x] of a) if (!b.has(k)) out.push(`Removed ${what} “${x.name}”`)
+  }
+  if (from.name !== to.name) out.unshift(`Renamed “${from.name}” to “${to.name}”`)
+  return out
 }

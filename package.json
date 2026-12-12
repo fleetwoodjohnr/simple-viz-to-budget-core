@@ -28,6 +28,7 @@
     "geo": "node scripts/gen-geo.ts"
   },
   "devDependencies": {
+    "@duckdb/duckdb-wasm": "1.33.1-dev129.0",
     "@duckdb/node-api": "^2.0.0-r.1",
     "@types/node": "^26.6.5",
     "@types/react": "^19.3.0",
