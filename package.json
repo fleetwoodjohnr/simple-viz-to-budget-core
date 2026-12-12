@@ -1,0 +1,27 @@
+{
+  "name": "simple-viz-to-budget-core",
+  "version": "1.0.0",
+  "description": "The chart and dashboard engine Simple Viz and Simple Budget share: calculations, query compilation, charts, statistics, the SQL gate, dashboards and the .simpleviz package format.",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "sideEffects": false,
+  "exports": {
+    "./*.json": "./src/*.json",
+    "./*": "./src/*.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "check-imports": "node scripts/check-imports.mjs"
+  },
+  "devDependencies": {
+    "@duckdb/node-api": "^2.0.0-r.1",
+    "@types/node": "^26.6.5",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.5"
+  }
+}
